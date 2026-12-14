@@ -1,6 +1,6 @@
 # Changelog
 
-## Próxima versão
+## 1.1.2 · 2026-12-14
 - Importar comando `grpcurl` com caminhos do Windows: `-proto '/C:/Users/…'` (barra antes da letra do drive, comum ao copiar de links) dava "Import não encontrado: C:\C:\Users…". Agora o prefixo é removido ao importar e ao carregar pedidos já salvos. Caminhos `D:\pasta` sem aspas mantêm as barras, e `-import-path` repetido é unificado.
 
 ## 1.1.1 · 2026-11-23
