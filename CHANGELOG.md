@@ -1,5 +1,8 @@
 # Changelog
 
+## Próxima versão
+- Importar comando `grpcurl` com caminhos do Windows: `-proto '/C:/Users/…'` (barra antes da letra do drive, comum ao copiar de links) dava "Import não encontrado: C:\C:\Users…". Agora o prefixo é removido ao importar e ao carregar pedidos já salvos. Caminhos `D:\pasta` sem aspas mantêm as barras, e `-import-path` repetido é unificado.
+
 ## 1.1.1 · 2026-11-23
 - gRPC com `.proto`: quando um arquivo usa um tipo de outro `.proto` **sem importá-lo** (o `protoc` recusaria, Postman e Kreya aceitam), o Jaiminho acha o arquivo que declara o tipo na pasta raiz ou ao redor, carrega junto e avisa quais foram carregados. Sem candidato, o erro diz qual tipo falta e o que fazer.
 - Novo botão **+ Pasta raiz** (Schema → Arquivos .proto) e opção **Carregar todos os .proto** das pastas raiz.

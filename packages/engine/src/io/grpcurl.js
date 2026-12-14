@@ -50,6 +50,8 @@ function tokenize(t) {
       while (i < s.length && s[i] !== '"') { if ((s[i] === '\\' || s[i] === '`') && (s[i + 1] === '"' || s[i + 1] === '\\' || s[i + 1] === '`')) { cur += s[i + 1]; i += 2; } else { cur += s[i]; i++; } }
       i++; continue;
     }
+    // caminho do Windows sem aspas (D:\pasta\x): o bash comeria as barras, mas aqui elas são do caminho
+    if (c === '\\' && (/^[A-Za-z]:$/.test(cur) || /^[A-Za-z]:\\/.test(cur))) { cur += c; i++; continue; }
     if (c === '\\' && i + 1 < s.length) { cur += s[i + 1]; i += 2; continue; }
     cur += c; i++;
   }
@@ -77,6 +79,9 @@ function importGrpcurl(text) {
     else if (a.startsWith('-')) { if (['-cacert', '-cert', '-key', '-servername', '-connect-timeout', '-format', '-user-agent'].includes(a)) i++; }
     else positional.push(a);
   }
+  const norm = (x) => String(x).trim().replace(/^file:\/\/\/?/i, '').replace(/^[\\/]+(?=[A-Za-z]:[\\/])/, '');
+  if (g.schema.files) g.schema.files = g.schema.files.map(norm);
+  if (g.schema.importPaths) g.schema.importPaths = [...new Set(g.schema.importPaths.map(norm))];
   const [target, method] = positional;
   if (!target || !method) throw new Error('Comando grpcurl incompleto: falta endereço ou método');
   g.method = method.replace(/\./g, (m, off) => (off === method.lastIndexOf('.') && !method.includes('/') ? '/' : m));

@@ -149,3 +149,30 @@ test('.proto sem o import de um tipo usado: acha o arquivo que o declara (pasta 
   // 5) "carregar todos" da pasta raiz via getSchema
   return S.getSchema(null, { source: 'proto', files: [], importPaths: [raiz], loadAll: true }).then((sc) => { assert.equal(sc.services.length, 1); });
 });
+
+test('grpcurl colado com caminhos do Windows: "/C:/…" vira "C:/…", barras sem aspas são mantidas, import-path repetido some', () => {
+  const { importGrpcurl, tokenize } = require('../src/io/grpcurl');
+  const S = require('../src/grpc/schema');
+  const r = importGrpcurl(`grpcurl \\
+    -insecure \\
+    -H 'x-alvo':'abc' \\
+    -emit-defaults \\
+    -proto '/C:/Users/ana/Desktop/proto/pkg/ext/query.v1.proto' \\
+    -import-path '/C:/Users/ana/Desktop/proto/pkg/ext' \\
+    -import-path 'D:\\repo\\broker\\src\\main\\protobuf' \\
+    -import-path D:\\repo\\broker\\src\\main\\protobuf \\
+    -d '{"a":1}' \\
+    'host.local:50051' \\
+    pkg.ext.query.v1.QueryChannelService.Query`);
+  const g = r.grpc;
+  assert.deepEqual(g.schema.files, ['C:/Users/ana/Desktop/proto/pkg/ext/query.v1.proto']);
+  assert.deepEqual(g.schema.importPaths, ['C:/Users/ana/Desktop/proto/pkg/ext', 'D:\\repo\\broker\\src\\main\\protobuf']);
+  assert.deepEqual(g.metadata, [{ key: 'x-alvo', value: 'abc' }]);
+  assert.equal(g.method, 'pkg.ext.query.v1.QueryChannelService/Query');
+  assert.equal(r.url, 'grpcs://host.local:50051');
+  assert.deepEqual(tokenize('-import-path D:\\a\\b'), ['-import-path', 'D:\\a\\b']);
+  // pedidos já salvos com o prefixo errado também são corrigidos ao carregar
+  assert.equal(S.normPath('/C:/x/y.proto'), 'C:/x/y.proto');
+  assert.equal(S.normPath('file:///D:/x'), 'D:/x');
+  assert.equal(S.normPath('/home/u/x.proto'), '/home/u/x.proto');
+});

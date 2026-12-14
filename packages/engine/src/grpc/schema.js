@@ -25,6 +25,13 @@ function stripEmptyStatements(src) {
 }
 
 
+/** Caminho colado de outro lugar: "/C:/Users/x" (de uma URL), "file:///C:/x" ou com aspas/espaços viram "C:/Users/x". */
+function normPath(p) {
+  let s = String(p == null ? '' : p).trim().replace(/^file:\/\/\/?/i, '');
+  if (/^[\\/]+[A-Za-z]:[\\/]/.test(s)) s = s.replace(/^[\\/]+/, '');
+  return s;
+}
+
 /** Lista .proto de uma pasta (recursivo, com limites para não varrer o disco inteiro). */
 function scanProtos(dir, { maxDepth = 6, max = 3000 } = {}) {
   const out = []; let visitadas = 0;
@@ -83,6 +90,7 @@ function locateType(name, scope, dirs, skip, cache) {
 
 /** Carrega .proto: procura na pasta do arquivo → import paths (na ordem) → WKT embutidos do protobufjs. */
 function loadProtoFiles(files, importPaths = [], baseDir) {
+  files = files.map(normPath); importPaths = importPaths.map(normPath);
   const absFiles = files.map((f) => (path.isAbsolute(f) ? f : path.join(baseDir || process.cwd(), f)));
   const dirs = importPaths.map((p) => (path.isAbsolute(p) ? p : path.join(baseDir || process.cwd(), p)));
   const resolvePath = (origin, target) => {
@@ -225,10 +233,10 @@ async function getSchema(ws, schemaCfg = {}, conn = {}, { refresh = false } = {}
   const source = schemaCfg.source || 'reflection';
   const baseDir = ws ? ws.dir : process.cwd();
   if (source === 'proto') {
-    const files = (schemaCfg.files || []).map((f) => (path.isAbsolute(f) ? f : path.join(baseDir, f)));
-    const importPaths = [...(schemaCfg.importPaths || []), ...((ws && ws.settings.grpc && ws.settings.grpc.importPaths) || []), ws ? path.join(ws.dir, 'protos') : undefined].filter(Boolean);
+    const files = (schemaCfg.files || []).map(normPath).map((f) => (path.isAbsolute(f) ? f : path.join(baseDir, f)));
+    const importPaths = [...(schemaCfg.importPaths || []), ...((ws && ws.settings.grpc && ws.settings.grpc.importPaths) || [])].map(normPath).concat(ws ? path.join(ws.dir, 'protos') : []).filter(Boolean);
     // "Carregar todos": todos os .proto das pastas raiz escolhidas pelo usuário (não da pasta protos/ do workspace)
-    if (schemaCfg.loadAll) for (const d of schemaCfg.importPaths || []) for (const f of scanProtos(path.isAbsolute(d) ? d : path.join(baseDir, d))) if (!files.includes(f)) files.push(f);
+    if (schemaCfg.loadAll) for (const d of (schemaCfg.importPaths || []).map(normPath)) for (const f of scanProtos(path.isAbsolute(d) ? d : path.join(baseDir, d))) if (!files.includes(f)) files.push(f);
     if (!files.length) throw new Error('Nenhum arquivo .proto selecionado');
     const stamp = files.concat(importPaths).map((f) => { try { return `${f}:${fs.statSync(f).mtimeMs}`; } catch { return f; } });
     const key = cacheKey(['proto', stamp, !!schemaCfg.loadAll]);
@@ -288,4 +296,4 @@ function addProtoToWorkspace(wsDir, file) {
   return copied.map((c) => path.relative(wsDir, c.dest).split(path.sep).join('/'));
 }
 
-module.exports = { scanProtos, declaredNames, locateType, addProtoToWorkspace, getSchema, loadProtoFiles, loadProtoset, toProtoset, listServices, findMethod, rootFromDescriptorFiles, clearCache };
+module.exports = { normPath, scanProtos, declaredNames, locateType, addProtoToWorkspace, getSchema, loadProtoFiles, loadProtoset, toProtoset, listServices, findMethod, rootFromDescriptorFiles, clearCache };
