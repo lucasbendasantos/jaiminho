@@ -176,3 +176,26 @@ test('grpcurl colado com caminhos do Windows: "/C:/…" vira "C:/…", barras se
   assert.equal(S.normPath('file:///D:/x'), 'D:/x');
   assert.equal(S.normPath('/home/u/x.proto'), '/home/u/x.proto');
 });
+
+test('gRPC: mesmo .proto em duas pastas não dá "duplicate name"; tipo só citado em @type (Any) é carregado sozinho', async () => {
+  const S = require('../src/grpc/schema');
+  const { jsonToMessage } = require('../src/grpc/json');
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'jm-dup-'));
+  const mk = (dir) => {
+    fs.mkdirSync(path.join(dir, 'pkg'), { recursive: true }); fs.mkdirSync(path.join(dir, 'outro'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'pkg/q.proto'), 'syntax = "proto3";\npackage pkg.q;\nimport "google/protobuf/any.proto";\nservice Svc { rpc Q (Req) returns (Req); }\nmessage Req { google.protobuf.Any h = 1; }\n');
+    fs.writeFileSync(path.join(dir, 'outro/t.proto'), 'syntax = "proto3";\npackage outro.v1;\nmessage Escolha { string n = 1; }\n');
+  };
+  const A = path.join(base, 'a'), B = path.join(base, 'b'); mk(A); mk(B);
+  const body = '{"h":{"@type":"type.googleapis.com/outro.v1.Escolha","n":"x"}}';
+  // original + cópia idêntica (ex.: protos/ do workspace) + "carregar todos"
+  const sc = await S.getSchema(null, { source: 'proto', files: [path.join(A, 'pkg/q.proto'), path.join(B, 'pkg/q.proto')], importPaths: [A, B], loadAll: true, needTypes: ['outro.v1.Escolha'] });
+  assert.equal(sc.services.length, 1);
+  // sem "carregar todos": o tipo do Any é achado pela pasta raiz
+  const sc2 = await S.getSchema(null, { source: 'proto', files: [path.join(A, 'pkg/q.proto')], importPaths: [A], needTypes: ['outro.v1.Escolha'] });
+  const m = sc2.root.lookupService('pkg.q.Svc').methods.Q; m.resolve();
+  assert.doesNotThrow(() => jsonToMessage(m.resolvedRequestType, JSON.parse(body), sc2.root));
+  // arquivos diferentes com o mesmo nome: erro explica onde estão
+  fs.appendFileSync(path.join(B, 'pkg/q.proto'), '// editado\n');
+  await assert.rejects(S.getSchema(null, { source: 'proto', files: [path.join(A, 'pkg/q.proto'), path.join(B, 'pkg/q.proto')], importPaths: [] }), /mais de um \.proto/);
+});

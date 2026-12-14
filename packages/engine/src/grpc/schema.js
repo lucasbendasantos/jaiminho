@@ -89,11 +89,20 @@ function locateType(name, scope, dirs, skip, cache) {
 }
 
 /** Carrega .proto: procura na pasta do arquivo → import paths (na ordem) → WKT embutidos do protobufjs. */
-function loadProtoFiles(files, importPaths = [], baseDir) {
+function loadProtoFiles(files, importPaths = [], baseDir, needTypes = []) {
   files = files.map(normPath); importPaths = importPaths.map(normPath);
   const absFiles = files.map((f) => (path.isAbsolute(f) ? f : path.join(baseDir || process.cwd(), f)));
   const dirs = importPaths.map((p) => (path.isAbsolute(p) ? p : path.join(baseDir || process.cwd(), p)));
-  const resolvePath = (origin, target) => {
+  // O mesmo .proto por caminhos diferentes (barras, maiúsculas, cópia idêntica em protos/ do workspace) vira UM arquivo só.
+  const canon = new Map();
+  const unico = (f) => {
+    if (!/\.proto$/i.test(f) || protobuf.common[f] !== undefined) return f;
+    let k; try { k = 'h:' + crypto.createHash('sha1').update(fs.readFileSync(f)).digest('hex'); } catch { k = 'p:' + path.resolve(f).toLowerCase(); }
+    if (!canon.has(k)) canon.set(k, f);
+    return canon.get(k);
+  };
+  const resolvePath = (origin, target) => unico(resolvePath0(origin, target));
+  const resolvePath0 = (origin, target) => {
     if (path.isAbsolute(target) && fs.existsSync(target)) return target;
     if (protobuf.common[target] !== undefined) return target;
     const candidates = [];
@@ -120,8 +129,23 @@ function loadProtoFiles(files, importPaths = [], baseDir) {
       try {
         root.loadSync([...absFiles, ...auto], { keepCase: true, alternateCommentMode: true });
         root.resolveAll();
+        // tipos citados só em "@type" (Any): não são importados por ninguém, então carrega o arquivo que os declara
+        const semTipo = needTypes.find((t) => { try { return !root.lookupType('.' + t); } catch { return true; } });
+        if (semTipo && tentativa < 40) {
+          const skip = new Set([...absFiles, ...auto].map((f) => path.resolve(f)));
+          let hits = locateType('.' + semTipo, '', dirs, skip, cache);
+          for (let i = 0; !hits.length && i < searchDirs.length; i++) hits = locateType('.' + semTipo, '', [searchDirs[i]], skip, cache);
+          if (hits.length) { auto.push(hits[0]); continue; }
+          needTypes = needTypes.filter((t) => t !== semTipo); continue; // não achou: segue; o erro do Any explica
+        }
         break;
       } catch (e) {
+        const dup = /duplicate name '([\w.]+)' in (?:Namespace|Type|Root|Service) ([.\w]*)/.exec(e.message);
+        if (dup) {
+          const full = [dup[2].replace(/^\./, ''), dup[1]].filter(Boolean).join('.');
+          const onde = (root.files || []).filter((f) => { try { return declaredNames(f).has(full) || new RegExp('\\b(?:service|message|enum)\\s+' + dup[1] + '\\b').test(fs.readFileSync(f).toString('utf8')); } catch { return false; } });
+          throw new Error(`"${full}" está declarado em mais de um .proto carregado${onde.length ? ': ' + onde.join('  e  ') : ''}. Provavelmente é o mesmo arquivo em duas pastas (ex.: a cópia em protos/ do workspace e o original). Remova uma das cópias da lista de arquivos ou de Import paths.`);
+        }
         const falta = /no such (?:Type or Enum|Type|type|Enum|Service)[: ]+'?([.\w]+)'?(?: in (?:Type|Service|Method|Field|Message)? ?(\S+))?/.exec(e.message);
         if (falta && tentativa < 40) {
           const skip = new Set([...absFiles, ...auto].map((f) => path.resolve(f)));
@@ -237,11 +261,13 @@ async function getSchema(ws, schemaCfg = {}, conn = {}, { refresh = false } = {}
     const importPaths = [...(schemaCfg.importPaths || []), ...((ws && ws.settings.grpc && ws.settings.grpc.importPaths) || [])].map(normPath).concat(ws ? path.join(ws.dir, 'protos') : []).filter(Boolean);
     // "Carregar todos": todos os .proto das pastas raiz escolhidas pelo usuário (não da pasta protos/ do workspace)
     if (schemaCfg.loadAll) for (const d of (schemaCfg.importPaths || []).map(normPath)) for (const f of scanProtos(path.isAbsolute(d) ? d : path.join(baseDir, d))) if (!files.includes(f)) files.push(f);
+    { const vistos = new Set(); for (let i = files.length - 1; i >= 0; i--) { const k = path.resolve(files[i]).toLowerCase(); if (vistos.has(k)) files.splice(i, 1); else vistos.add(k); } }
     if (!files.length) throw new Error('Nenhum arquivo .proto selecionado');
     const stamp = files.concat(importPaths).map((f) => { try { return `${f}:${fs.statSync(f).mtimeMs}`; } catch { return f; } });
-    const key = cacheKey(['proto', stamp, !!schemaCfg.loadAll]);
+    const needTypes = [...new Set((schemaCfg.needTypes || []).map(String))].sort();
+    const key = cacheKey(['proto', stamp, !!schemaCfg.loadAll, needTypes]);
     if (!refresh && cache.has(key)) return cache.get(key);
-    const root = loadProtoFiles(files, importPaths, baseDir);
+    const root = loadProtoFiles(files, importPaths, baseDir, needTypes);
     const schema = { source, root, services: listServices(root), autoAdded: root.jaiminhoAuto || [] };
     cache.set(key, schema); return schema;
   }

@@ -4,6 +4,9 @@ const fs = require('fs');
 const grpc = require('@grpc/grpc-js');
 const protobuf = require('protobufjs');
 const { getSchema, findMethod } = require('./schema');
+/** Tipos citados em "@type" (Any) no corpo da mensagem: precisam estar carregados mesmo sem import. */
+const anyTypes = (txt) => [...String(txt || '').matchAll(/"@type"\s*:\s*"(?:[^"\/]*\/)?([\w.]+)"/g)].map((m) => m[1]);
+const withTypes = (schemaCfg, msg) => (schemaCfg && schemaCfg.source === 'proto' ? { ...schemaCfg, needTypes: anyTypes(typeof msg === 'string' ? msg : JSON.stringify(msg || '')) } : schemaCfg);
 const { jsonToMessage, messageToJson } = require('./json');
 const { decodeStatusDetails } = require('./details');
 const { runScript, hooksOf } = require('./script');
@@ -161,7 +164,7 @@ function invoke(ws, opts) {
       const cred = channelCredentials(ws, parsed, g.tls); tlsInfo.tls = cred.tls !== undefined ? cred.tls : parsed.tls;
       const chOpts = channelOptions(ws, g.options);
       const metadata = toMetadata(g.metadata, resolver);
-      const schema = await getSchema(ws, g.schema, { target: parsed.target, credentials: cred.credentials, metadata: toMetadata(g.metadata, resolver), channelOptions: chOpts, cacheTag: JSON.stringify(g.tls || {}) }, { refresh: !!opts.refreshSchema });
+      const schema = await getSchema(ws, withTypes(g.schema, g.message), { target: parsed.target, credentials: cred.credentials, metadata: toMetadata(g.metadata, resolver), channelOptions: chOpts, cacheTag: JSON.stringify(g.tls || {}) }, { refresh: !!opts.refreshSchema });
       registryRoot = schema.root;
       const method = findMethod(schema.root, g.method);
       resolvedType = method.resolvedRequestType;

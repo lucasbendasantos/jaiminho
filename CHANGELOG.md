@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.3 · 2026-12-14
+- gRPC com `.proto`: o mesmo arquivo em duas pastas (ex.: o original e a cópia em `protos/` do workspace, ou caminhos com barras/maiúsculas diferentes) causava `duplicate name 'Servico' in Namespace …`. Agora cópias idênticas viram um arquivo só; se forem diferentes, o erro diz quais arquivos declaram o mesmo nome.
+- Tipos usados só em `"@type"` de um `Any` (ex.: `type.googleapis.com/pacote.Tipo`), que nenhum `.proto` importa, eram recusados com `Tipo do Any desconhecido`. Agora o Jaiminho acha o `.proto` que declara o tipo na pasta raiz e carrega junto.
+
 ## 1.1.2 · 2026-12-14
 - Importar comando `grpcurl` com caminhos do Windows: `-proto '/C:/Users/…'` (barra antes da letra do drive, comum ao copiar de links) dava "Import não encontrado: C:\C:\Users…". Agora o prefixo é removido ao importar e ao carregar pedidos já salvos. Caminhos `D:\pasta` sem aspas mantêm as barras, e `-import-path` repetido é unificado.
 
