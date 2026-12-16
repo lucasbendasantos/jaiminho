@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.4 · 2026-12-16
+- Body em modo **XML**: novo botão **Formatar XML** (antes só havia para JSON e SOAP).
+
 ## 1.1.3 · 2026-12-14
 - gRPC com `.proto`: o mesmo arquivo em duas pastas (ex.: o original e a cópia em `protos/` do workspace, ou caminhos com barras/maiúsculas diferentes) causava `duplicate name 'Servico' in Namespace …`. Agora cópias idênticas viram um arquivo só; se forem diferentes, o erro diz quais arquivos declaram o mesmo nome.
 - Tipos usados só em `"@type"` de um `Any` (ex.: `type.googleapis.com/pacote.Tipo`), que nenhum `.proto` importa, eram recusados com `Tipo do Any desconhecido`. Agora o Jaiminho acha o `.proto` que declara o tipo na pasta raiz e carrega junto.
