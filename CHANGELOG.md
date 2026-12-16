@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.1 · 2026-12-16
+- Versão de teste do auto-update (sem mudanças funcionais).
+
 ## 1.2.0 · 2026-12-16
 - **Atualização automática.** O instalador (Setup) consulta os Releases do GitHub ao abrir, baixa a versão nova em segundo plano e mostra "Reiniciar e atualizar" (ou instala ao fechar o app). A versão portátil só avisa que há versão nova, com botão para baixar.
 - Ajuda → **Procurar atualizações…** e, em Ajuda → Sobre, a opção **Verificar atualizações automaticamente** (desligável). É a única chamada de rede que o app faz por conta própria.
