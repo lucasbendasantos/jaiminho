@@ -31,7 +31,7 @@ const pkg = require(path.join(desktop, 'package.json'));
 const electronVersion = require(path.join(root, 'node_modules', 'electron', 'package.json')).version;
 fs.writeFileSync(path.join(stage, 'package.json'), JSON.stringify({
   name: 'jaiminho', productName: 'Jaiminho', version: pkg.version, description: pkg.description, author: pkg.author, license: 'Apache-2.0', main: 'main/main.js',
-  dependencies: { '@jaiminho/engine': 'file:./packages/engine', '@jaiminho/mocks': 'file:./packages/mocks' },
+  dependencies: { 'electron-updater': '6.6.2', '@jaiminho/engine': 'file:./packages/engine', '@jaiminho/mocks': 'file:./packages/mocks' },
 }, null, 2));
 run('npm install --omit=dev --install-links --no-audit --no-fund', stage);
 
@@ -43,8 +43,9 @@ const config = {
   win: { icon: 'build/icon.ico', signAndEditExecutable: true, artifactName: '${productName}-${version}-${arch}-${target}.${ext}' },
   nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, createDesktopShortcut: true, shortcutName: 'Jaiminho', installerIcon: 'build/icon.ico', uninstallerIcon: 'build/icon.ico', artifactName: 'Jaiminho-Setup-${version}.${ext}' },
   portable: { artifactName: 'Jaiminho-${version}-portatil.${ext}' },
-  publish: null,
+  // só gera latest.yml + app-update.yml (o updater do instalador lê os Releases do GitHub); nada é publicado daqui
+  publish: [{ provider: 'github', owner: 'lucasbendasantos', repo: 'jaiminho' }],
 };
 fs.writeFileSync(path.join(stage, 'electron-builder.json'), JSON.stringify(config, null, 2));
-run(`npx --prefix "${root}" electron-builder --projectDir "${stage}" --config electron-builder.json --win ${targets.join(' ')} --x64`, root);
+run(`npx --prefix "${root}" electron-builder --projectDir "${stage}" --config electron-builder.json --win ${targets.join(' ')} --x64 --publish never`, root);
 console.log(`\nPronto. Arquivos em ${out}`);

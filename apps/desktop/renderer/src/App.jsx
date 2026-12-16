@@ -134,6 +134,25 @@ function Toasts() {
   return <div className="toasts" data-testid="toasts" role="status" aria-live="polite">{toasts.map((t) => <div key={t.id} className={`toast ${t.kind}`} onClick={() => setState((s) => ({ toasts: s.toasts.filter((x) => x.id !== t.id) }))}>{t.text}</div>)}</div>;
 }
 
+/** Aviso de nova versão: instalador baixa sozinho e pede para reiniciar; portátil só mostra o link. */
+function UpdateBanner() {
+  const [u, setU] = useState(null);
+  useEffect(() => api$.on((e) => {
+    if (e.type === 'update:available') setU((c) => (c && c.ready ? c : { version: e.version, auto: e.auto, url: e.url, pct: 0 }));
+    else if (e.type === 'update:progress') setU((c) => (c && !c.ready ? { ...c, pct: e.percent } : c));
+    else if (e.type === 'update:ready') setU({ version: e.version, ready: true, auto: true });
+    else if (e.type === 'update:none') toast(e.dev ? 'Atualização só funciona no app instalado' : 'Você já está na versão mais recente', 'info');
+    else if (e.type === 'update:error') toast(`Não consegui verificar atualização: ${e.message}`, 'err');
+  }), []);
+  if (!u) return null;
+  return <div className="update-banner" data-testid="update-banner" role="status">
+    <span>{u.ready ? <>Versão <b>{u.version}</b> pronta.</> : u.auto ? <>Baixando a versão <b>{u.version}</b>… {u.pct || 0}%</> : <>Nova versão <b>{u.version}</b> disponível.</>}</span>
+    {u.ready && <button className="btn sm primary" onClick={() => api$.update.install()} data-testid="update-install">Reiniciar e atualizar</button>}
+    {!u.auto && <button className="btn sm primary" onClick={() => api$.update.open(u.url)} data-testid="update-open">Baixar</button>}
+    <button className="btn sm ghost" onClick={() => setU(null)} aria-label="Fechar aviso">×</button>
+  </div>;
+}
+
 function StatusBar() {
   const ws = useStore((s) => s.ws); const mocks = useStore((s) => s.mocks); const missing = useStore((s) => s.missingSecrets);
   const envs = useStore((s) => s.envs); const active = useStore((s) => s.activeEnvId); const env = envs.find((e) => e.id === active);
@@ -174,6 +193,7 @@ export default function App() {
       case 'menu:help': openHelp(); break;
       case 'menu:shortcuts': openModal('shortcuts'); break;
       case 'menu:about': openModal('about'); break;
+      case 'menu:check-update': api$.update.check(); break;
       case 'app:before-close': {
         if (api$.closeAck) api$.closeAck();
         const dirty = s.tabs.filter(isDirty);
@@ -215,7 +235,7 @@ export default function App() {
   }, []);
   const dragSide = (e) => { e.preventDefault(); const move = (ev) => { const w = Math.min(560, Math.max(200, ev.clientX)); setSideW(w); try { localStorage.setItem('side-w', String(w)); } catch { /* ignore */ } }; const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); }; window.addEventListener('mousemove', move); window.addEventListener('mouseup', up); };
   if (!booted) return <div className="welcome"><img src="./logo.png" alt="" /></div>;
-  if (!ws) return <><Welcome /><Modals /><Toasts /></>;
+  if (!ws) return <><Welcome /><Modals /><Toasts /><UpdateBanner /></>;
   return (
     <div className="app">
       <TopBar showVars={showVars} setShowVars={setShowVars} />
@@ -226,7 +246,7 @@ export default function App() {
         {showVars && <VarsPanel onClose={() => setShowVars(false)} />}
       </div>
       <StatusBar />
-      <Modals /><Toasts /><ContextMenu />
+      <Modals /><Toasts /><UpdateBanner /><ContextMenu />
     </div>
   );
 }

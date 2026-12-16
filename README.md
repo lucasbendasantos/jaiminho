@@ -24,7 +24,7 @@ O nome é uma homenagem ao carteiro do seriado *Chaves*: quem leva a mensagem at
 
 | Princípio | Na prática |
 |---|---|
-| **Local e offline** | Nenhuma chamada de rede além das que *você* faz. Sem conta, sem telemetria, sem CDN: a interface não consegue nem carregar recurso remoto (CSP bloqueia). Há um teste automatizado que garante isso. |
+| **Local e offline** | Nenhuma chamada de rede além das que *você* faz e da **consulta de nova versão no GitHub** (só no app instalado; desligável em Ajuda → Sobre). Sem conta, sem telemetria, sem CDN: a interface não consegue nem carregar recurso remoto (CSP bloqueia). Há um teste automatizado que garante isso. |
 | **Seus dados são arquivos** | O workspace é uma pasta com YAML legível. Dá para abrir no editor, fazer diff, code review, versionar e mesclar. |
 | **Segredos não viajam** | Valores marcados como *Segredo* ficam cifrados no seu PC (DPAPI no Windows) e **nunca** vão para o workspace, para o export ou para o git. |
 | **Compatível com o Postman** | Importa coleções e ambientes do Postman; roda os scripts `pm.*` com o próprio motor open source do Postman. |
@@ -35,8 +35,10 @@ O nome é uma homenagem ao carteiro do seriado *Chaves*: quem leva a mensagem at
 
 Baixe nos **Releases** do repositório:
 
-- `Jaiminho-Setup-1.1.4.exe`: instalador. Não pede administrador e deixa escolher a pasta.
-- `Jaiminho-1.1.4-portatil.exe`: executável único, roda sem instalar.
+- `Jaiminho-Setup-1.2.0.exe`: instalador. Não pede administrador e deixa escolher a pasta.
+- `Jaiminho-1.2.0-portatil.exe`: executável único, roda sem instalar.
+
+**Atualização:** o instalador (Setup) baixa e instala as versões novas sozinho a partir dos Releases do GitHub; o portátil só avisa que há versão nova.
 
 Os dois levam tudo dentro (motor, mocks, fontes) e funcionam offline. **Os binários ainda não são assinados**, então o SmartScreen avisa na primeira execução: *Mais informações → Executar assim mesmo*.
 

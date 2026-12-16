@@ -23,4 +23,6 @@ jobs:
           name: jaiminho-windows
           path: |
             release/*.exe
+            release/latest.yml
+            release/*.exe.blockmap
           if-no-files-found: error

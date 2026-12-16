@@ -138,7 +138,7 @@ function menu() {
       { label: 'Cookies', click: send('cookies') },
     ] },
     { label: 'Ver', submenu: [...(app.isPackaged ? [] : [{ role: 'reload', label: 'Recarregar' }]), { role: 'toggleDevTools', label: 'Ferramentas do desenvolvedor' }, { type: 'separator' }, { role: 'resetZoom', label: 'Zoom normal' }, { role: 'zoomIn', label: 'Aumentar' }, { role: 'zoomOut', label: 'Diminuir' }, { type: 'separator' }, { role: 'togglefullscreen', label: 'Tela cheia' }] },
-    { label: 'Ajuda', submenu: [{ label: 'Tutoriais e ajuda', accelerator: 'F1', click: send('help') }, { label: 'Atalhos de teclado', click: send('shortcuts') }, { label: 'Sobre o Jaiminho', click: send('about') }] },
+    { label: 'Ajuda', submenu: [{ label: 'Tutoriais e ajuda', accelerator: 'F1', click: send('help') }, { label: 'Atalhos de teclado', click: send('shortcuts') }, { type: 'separator' }, { label: 'Procurar atualizações…', click: send('check-update') }, { label: 'Sobre o Jaiminho', click: send('about') }] },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
 }
@@ -151,6 +151,7 @@ else {
     // CSP: nada de recursos remotos na UI
     session.defaultSession.webRequest.onHeadersReceived((d, cb) => cb({ responseHeaders: { ...d.responseHeaders, 'Content-Security-Policy': ["default-src 'self' 'unsafe-inline' data: blob:; connect-src 'self'"] } }));
     startCarteiro(); menu(); createWindow();
+    require('./updater').init((ev) => { if (win && !win.isDestroyed()) win.webContents.send('event', ev); });
   });
   app.on('before-quit', () => { app.isQuitting = true; try { carteiro && carteiro.kill(); } catch { /* ignore */ } });
   app.on('window-all-closed', () => app.quit());
