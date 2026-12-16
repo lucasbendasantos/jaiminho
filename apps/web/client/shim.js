@@ -163,7 +163,7 @@
     clipboard: { write: clipWrite, read: clipRead },
     showItem: (p) => { clipWrite(p); return Promise.resolve(true); },
     info: async () => { const i = await info(); return { version: i.version, userData: i.userData, platform: 'web', electron: 'navegador', node: i.node, secretsProtection: i.secretsProtection }; },
-    update: { check: async () => false, install: async () => false, open: async () => false, prefs: async () => ({ auto: false }) },
+    update: { check: async () => false, download: async () => false, install: async () => false, open: async () => false, prefs: async () => ({ auto: false }) },
     setTheme: () => Promise.resolve(true),
     closeOk: () => Promise.resolve(true),
     closeAck: () => Promise.resolve(true),

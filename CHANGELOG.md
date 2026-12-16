@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2 · 2026-12-16
+- Atualização: ao achar versão nova, abre um **popup com as novidades** (corpo do Release) e pergunta "Atualizar agora" ou "Depois". O download só começa depois de aceitar; ao terminar, "Reiniciar e atualizar".
+- A verificação agora se repete a cada 3 horas (antes era só ao abrir o app) e grava `updater.log` na pasta de dados do app, para diagnóstico.
+
 ## 1.2.1 · 2026-12-16
 - Versão de teste do auto-update (sem mudanças funcionais).
 

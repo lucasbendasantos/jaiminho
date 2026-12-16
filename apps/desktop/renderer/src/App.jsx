@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Sidebar, { ContextMenu } from './components/Sidebar';
 import RequestEditor from './components/RequestEditor';
 import { CollectionEditor, EnvironmentEditor, GlobalsEditor } from './components/ItemEditors';
-import Modals, { VarsPanel, prompt } from './components/Modals';
+import Modals, { VarsPanel, prompt, Modal } from './components/Modals';
 import { useStore, setState, getState, call, boot, applySummary, openModal, closeTab, saveTab, newDraftRequest, setActiveEnv, toast, safe, isDirty, openSpecial, api$, THEMES, cycleTheme, openHelp } from './store';
 import { sendTab, cancelTab } from './send';
 import Icon from './icons';
@@ -134,23 +134,34 @@ function Toasts() {
   return <div className="toasts" data-testid="toasts" role="status" aria-live="polite">{toasts.map((t) => <div key={t.id} className={`toast ${t.kind}`} onClick={() => setState((s) => ({ toasts: s.toasts.filter((x) => x.id !== t.id) }))}>{t.text}</div>)}</div>;
 }
 
-/** Aviso de nova versão: instalador baixa sozinho e pede para reiniciar; portátil só mostra o link. */
+/** Nova versão: pergunta com as novidades; instalador baixa e reinicia, portátil só leva ao Release. */
 function UpdateBanner() {
-  const [u, setU] = useState(null);
+  const [u, setU] = useState(null); // { version, auto, url, notes, phase: 'offer'|'ask'|'down'|'ready', pct }
   useEffect(() => api$.on((e) => {
-    if (e.type === 'update:available') setU((c) => (c && c.ready ? c : { version: e.version, auto: e.auto, url: e.url, pct: 0 }));
-    else if (e.type === 'update:progress') setU((c) => (c && !c.ready ? { ...c, pct: e.percent } : c));
-    else if (e.type === 'update:ready') setU({ version: e.version, ready: true, auto: true });
+    if (e.type === 'update:available') setU((c) => (c && (c.phase === 'down' || c.phase === 'ready') ? c : { version: e.version, auto: e.auto, url: e.url, notes: e.notes || '', phase: c && c.version === e.version && c.phase === 'offer' ? 'offer' : 'ask', pct: 0 }));
+    else if (e.type === 'update:progress') setU((c) => (c && c.phase === 'down' ? { ...c, pct: e.percent } : c));
+    else if (e.type === 'update:ready') setU((c) => ({ ...(c || {}), version: e.version, auto: true, phase: 'ready' }));
     else if (e.type === 'update:none') toast(e.dev ? 'Atualização só funciona no app instalado' : 'Você já está na versão mais recente', 'info');
-    else if (e.type === 'update:error') toast(`Não consegui verificar atualização: ${e.message}`, 'err');
+    else if (e.type === 'update:checking') toast('Verificando atualização…', 'info');
+    else if (e.type === 'update:error') { setU((c) => (c && c.phase === 'down' ? { ...c, phase: 'offer' } : c)); toast(`Não consegui atualizar: ${e.message}`, 'err'); }
   }), []);
   if (!u) return null;
-  return <div className="update-banner" data-testid="update-banner" role="status">
-    <span>{u.ready ? <>Versão <b>{u.version}</b> pronta.</> : u.auto ? <>Baixando a versão <b>{u.version}</b>… {u.pct || 0}%</> : <>Nova versão <b>{u.version}</b> disponível.</>}</span>
-    {u.ready && <button className="btn sm primary" onClick={() => api$.update.install()} data-testid="update-install">Reiniciar e atualizar</button>}
-    {!u.auto && <button className="btn sm primary" onClick={() => api$.update.open(u.url)} data-testid="update-open">Baixar</button>}
-    <button className="btn sm ghost" onClick={() => setU(null)} aria-label="Fechar aviso">×</button>
-  </div>;
+  const later = () => setU((c) => ({ ...c, phase: 'offer' }));
+  const start = () => { setU((c) => ({ ...c, phase: 'down', pct: 0 })); api$.update.download(); };
+  const ask = u.phase === 'ask' && <Modal title={`Nova versão ${u.version} disponível`} onClose={later} testId="update-modal"
+    footer={<><button className="btn" onClick={later} data-testid="update-later">Depois</button>{u.auto ? <button className="btn primary" onClick={start} data-testid="update-now">Atualizar agora</button> : <button className="btn primary" onClick={() => { api$.update.open(u.url); later(); }} data-testid="update-open">Baixar</button>}</>}>
+    <div className="col" style={{ gap: 8 }}>
+      <div>O que há de novo na versão <b>{u.version}</b>:</div>
+      <div className="mono" style={{ whiteSpace: 'pre-wrap', maxHeight: '45vh', overflow: 'auto', padding: 10, border: '1px solid var(--line)', borderRadius: 8 }} data-testid="update-notes">{u.notes || 'Sem notas nesta versão.'}</div>
+      <div className="hint">{u.auto ? 'Baixa agora em segundo plano; depois você escolhe quando reiniciar. Seus workspaces não são afetados.' : 'Esta é a versão portátil: baixe o novo arquivo no GitHub e substitua o atual.'}</div>
+    </div>
+  </Modal>;
+  return <>{ask}{u.phase !== 'ask' && <div className="update-banner" data-testid="update-banner" role="status">
+    <span>{u.phase === 'ready' ? <>Versão <b>{u.version}</b> pronta.</> : u.phase === 'down' ? <>Baixando a versão <b>{u.version}</b>… {u.pct || 0}%</> : <>Nova versão <b>{u.version}</b> disponível.</>}</span>
+    {u.phase === 'ready' && <button className="btn sm primary" onClick={() => api$.update.install()} data-testid="update-install">Reiniciar e atualizar</button>}
+    {u.phase === 'offer' && <button className="btn sm primary" onClick={() => setU((c) => ({ ...c, phase: 'ask' }))} data-testid="update-see">Ver novidades</button>}
+    {u.phase !== 'down' && <button className="btn sm ghost" onClick={() => setU(null)} aria-label="Fechar aviso">×</button>}
+  </div>}</>;
 }
 
 function StatusBar() {

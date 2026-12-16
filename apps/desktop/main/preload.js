@@ -22,7 +22,7 @@ contextBridge.exposeInMainWorld('jaiminho', {
   showItem: (p) => ipcRenderer.invoke('shell:showItem', p),
   info: () => ipcRenderer.invoke('app:info'),
   setTheme: (t) => ipcRenderer.invoke('theme:set', t),
-  update: { check: () => ipcRenderer.invoke('update:check'), install: () => ipcRenderer.invoke('update:install'), open: (u) => ipcRenderer.invoke('update:open', u), prefs: (p) => ipcRenderer.invoke('update:prefs', p) },
+  update: { check: () => ipcRenderer.invoke('update:check'), download: () => ipcRenderer.invoke('update:download'), install: () => ipcRenderer.invoke('update:install'), open: (u) => ipcRenderer.invoke('update:open', u), prefs: (p) => ipcRenderer.invoke('update:prefs', p) },
   closeOk: () => ipcRenderer.invoke('app:close-ok'),
   closeAck: () => ipcRenderer.invoke('app:close-ack'),
   resolveProxy: (u) => ipcRenderer.invoke('proxy:resolve', u),

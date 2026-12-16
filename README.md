@@ -35,8 +35,8 @@ O nome é uma homenagem ao carteiro do seriado *Chaves*: quem leva a mensagem at
 
 Baixe nos **Releases** do repositório:
 
-- `Jaiminho-Setup-1.2.1.exe`: instalador. Não pede administrador e deixa escolher a pasta.
-- `Jaiminho-1.2.1-portatil.exe`: executável único, roda sem instalar.
+- `Jaiminho-Setup-1.2.2.exe`: instalador. Não pede administrador e deixa escolher a pasta.
+- `Jaiminho-1.2.2-portatil.exe`: executável único, roda sem instalar.
 
 **Atualização:** o instalador (Setup) baixa e instala as versões novas sozinho a partir dos Releases do GitHub; o portátil só avisa que há versão nova.
 
